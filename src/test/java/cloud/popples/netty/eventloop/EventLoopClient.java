@@ -1,0 +1,48 @@
+package cloud.popples.netty.eventloop;
+
+import io.netty.bootstrap.Bootstrap;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.channel.ChannelInitializer;
+import io.netty.channel.nio.NioEventLoopGroup;
+import io.netty.channel.socket.SocketChannel;
+import io.netty.channel.socket.nio.NioSocketChannel;
+import io.netty.handler.codec.string.StringDecoder;
+import io.netty.handler.codec.string.StringEncoder;
+import java.net.InetSocketAddress;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * @description:
+ * @author: Mr.Han
+ * @create: 2026-01-16 19:12
+ */
+@Slf4j
+public class EventLoopClient {
+
+    public static void main(String[] args) throws Exception {
+        Channel channel = new Bootstrap()
+            .group(new NioEventLoopGroup())
+            .channel(NioSocketChannel.class)
+            .handler(new ChannelInitializer<SocketChannel>() {
+
+                @Override
+                protected void initChannel(SocketChannel ch) throws Exception {
+                    ch.pipeline().addLast(new StringEncoder());
+                    ch.pipeline().addLast(new ChannelInboundHandlerAdapter(){
+                        @Override
+                        public void channelRead(ChannelHandlerContext ctx, Object msg)
+                            throws Exception {
+                            log.debug("{}", msg);
+                        }
+                    });
+                }
+            })
+            .connect(new InetSocketAddress("127.0.0.1", 8080))
+            .sync().channel();
+        // 由于客户端是多线程运行的，断点默认阻塞全部线程，需要只阻塞单个线程
+        System.in.read();
+    }
+
+}
